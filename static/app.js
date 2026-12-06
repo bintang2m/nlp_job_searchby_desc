@@ -5,16 +5,10 @@
     const queryInput = document.getElementById("query-input");
     const clearBtn = document.getElementById("clear-btn");
     const searchBtn = document.getElementById("search-btn");
-    const resultsHeader = document.getElementById("results-header");
     const statusMsg = document.getElementById("status-msg");
-    const emptyState = document.getElementById("empty-state");
-    const emptyTitle = document.getElementById("empty-title");
-    const emptyDesc = document.getElementById("empty-desc");
     const resultsEl = document.getElementById("results");
-    const exampleBtns = document.querySelectorAll(".example-btn");
 
-    const DEFAULT_EMPTY_TITLE = "Mulai Cari Lowongan yang Cocok";
-    const DEFAULT_EMPTY_DESC = "Ketik keahlian atau pengalaman Anda di kolom pencarian, atau pilih salah satu contoh di atas.";
+    const DEFAULT_STATUS = "Masukkan keahlian, pengalaman, atau posisi pekerjaan yang Anda cari.";
 
     function escapeHtml(str) {
         return String(str ?? "")
@@ -29,77 +23,57 @@
         clearBtn.classList.toggle("hidden", !queryInput.value.length);
     }
 
-    function setActiveExample(query) {
-        exampleBtns.forEach((btn) => {
-            btn.classList.toggle("active", (btn.dataset.query || "") === query);
-        });
-    }
-
-    function showEmptyState(title, desc) {
-        emptyTitle.textContent = title;
-        emptyDesc.textContent = desc;
-        emptyState.classList.remove("hidden");
-        resultsHeader.classList.add("hidden");
-        resultsEl.innerHTML = "";
-    }
-
     function renderResults(items) {
-        emptyState.classList.add("hidden");
-        resultsHeader.classList.remove("hidden");
-        statusMsg.textContent = `Ditemukan ${items.length} lowongan kerja yang paling sesuai`;
+        statusMsg.textContent = `Menampilkan ${items.length} lowongan paling sesuai:`;
 
         resultsEl.innerHTML = items
-            .map((item, idx) => {
-                const rank = idx + 1;
-                const scorePct = Number(item.score_pct || 0);
-                const scoreLabel = scorePct.toFixed(1);
-                const barWidth = Math.min(100, Math.max(8, scorePct * 2.2));
+            .map((item) => {
+                const scoreLabel = Number(item.score_pct || 0).toFixed(1);
                 const desc = String(item.description || "");
-                const needsClamp = desc.length > 220;
-                const salaryHtml =
-                    item.salary_range && item.salary_range !== "Tidak dicantumkan"
-                        ? `<span class="card-salary">${escapeHtml(item.salary_range)}</span>`
-                        : "";
-                const terms = (item.shared_terms || []).slice(0, 3);
-                const kwHtml = terms.length
-                    ? `<div class="kw-footer"><span class="kw-label">Kata cocok:</span>${terms
-                          .map((t) => `<span class="kw-pill">${escapeHtml(t.feature)}</span>`)
-                          .join("")}</div>`
+                const needsClamp = desc.length > 240;
+
+                const subParts = [item.category, item.job_type, item.experience_level]
+                    .filter((v) => v && v !== "Tidak dicantumkan")
+                    .map(escapeHtml);
+                if (item.salary_range && item.salary_range !== "Tidak dicantumkan") {
+                    subParts.push(escapeHtml(item.salary_range));
+                }
+
+                const terms = (item.shared_terms || []).slice(0, 4);
+                const termsHtml = terms.length
+                    ? `<div class="job-terms">Kata cocok: ${terms
+                          .map((t) => `<code>${escapeHtml(t.feature)}</code>`)
+                          .join(" ")}</div>`
                     : "";
 
                 return `
-                    <article class="card ${rank === 1 ? "card-top-match" : ""}" style="animation-delay: ${idx * 45}ms;">
-                        <div class="card-meta-top">
-                            <div class="badge-group">
-                                <span class="rank-pill">#${rank}</span>
-                                <span class="cat-pill">${escapeHtml(item.category)}</span>
-                            </div>
-                            <div class="score-wrap">
-                                <span class="score-text">${scoreLabel}% cocok</span>
-                                <div class="score-bar"><div class="score-fill" style="width:${barWidth.toFixed(1)}%"></div></div>
-                            </div>
+                    <article class="job-item">
+                        <div class="job-header">
+                            <h2 class="job-title">${escapeHtml(item.title)}</h2>
+                            <span class="job-score">Cocok ${scoreLabel}%</span>
                         </div>
-                        <h3 class="card-title">${escapeHtml(item.title)}</h3>
-                        <div class="card-company">${escapeHtml(item.company)} &middot; ${escapeHtml(item.location)}</div>
-                        ${salaryHtml}
-                        <p class="card-desc ${needsClamp ? "clamped" : ""}">${escapeHtml(desc)}</p>
-                        ${needsClamp ? '<button type="button" class="read-more-btn">Selengkapnya</button>' : ""}
-                        ${kwHtml}
+                        <div class="job-meta"><strong>${escapeHtml(item.company)}</strong> &middot; ${escapeHtml(item.location)}</div>
+                        <div class="job-submeta">${subParts.join(" &middot; ")}</div>
+                        <p class="job-desc ${needsClamp ? "clamped" : ""}">${escapeHtml(desc)}</p>
+                        ${needsClamp ? '<button type="button" class="toggle-desc-btn">Selengkapnya</button>' : ""}
+                        ${termsHtml}
                     </article>
                 `;
             })
             .join("");
     }
 
-    async function searchRecommendations(rawQuery) {
+    async function searchJobs(rawQuery) {
         const query = rawQuery.trim();
         if (!query) {
-            showEmptyState(DEFAULT_EMPTY_TITLE, DEFAULT_EMPTY_DESC);
+            statusMsg.textContent = DEFAULT_STATUS;
+            resultsEl.innerHTML = "";
             return;
         }
 
         searchBtn.disabled = true;
         searchBtn.textContent = "Mencari...";
+        statusMsg.textContent = "Mencari lowongan yang sesuai...";
 
         try {
             const res = await fetch("/api/recommend", {
@@ -111,58 +85,41 @@
             const items = data.results || [];
 
             if (!items.length) {
-                showEmptyState(
-                    "Tidak Ada Lowongan yang Cocok",
-                    "Coba gunakan kata kunci keahlian atau posisi pekerjaan lain dalam Bahasa Indonesia."
-                );
+                statusMsg.textContent = "Tidak ditemukan lowongan yang cocok. Coba kata kunci lain dalam Bahasa Indonesia.";
+                resultsEl.innerHTML = "";
             } else {
                 renderResults(items);
             }
         } catch (err) {
-            showEmptyState(
-                "Gagal Memuat Rekomendasi",
-                "Terjadi gangguan koneksi ke server lokal. Silakan coba lagi."
-            );
+            statusMsg.textContent = "Gagal terhubung ke server lokal. Pastikan app.py sedang berjalan.";
+            resultsEl.innerHTML = "";
         } finally {
             searchBtn.disabled = false;
-            searchBtn.textContent = "Cari Lowongan";
+            searchBtn.textContent = "Cari";
         }
     }
 
-    queryInput.addEventListener("input", () => {
-        updateClearButton();
-        setActiveExample(queryInput.value.trim());
-    });
+    queryInput.addEventListener("input", updateClearButton);
 
     clearBtn.addEventListener("click", () => {
         queryInput.value = "";
         updateClearButton();
-        setActiveExample("");
-        showEmptyState(DEFAULT_EMPTY_TITLE, DEFAULT_EMPTY_DESC);
+        statusMsg.textContent = DEFAULT_STATUS;
+        resultsEl.innerHTML = "";
         queryInput.focus();
     });
 
     form.addEventListener("submit", (e) => {
         e.preventDefault();
-        searchRecommendations(queryInput.value);
-    });
-
-    exampleBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const q = btn.dataset.query || "";
-            queryInput.value = q;
-            updateClearButton();
-            setActiveExample(q);
-            searchRecommendations(q);
-        });
+        searchJobs(queryInput.value);
     });
 
     resultsEl.addEventListener("click", (e) => {
-        const btn = e.target.closest(".read-more-btn");
+        const btn = e.target.closest(".toggle-desc-btn");
         if (!btn) return;
         const descEl = btn.previousElementSibling;
         if (!descEl) return;
         const isClamped = descEl.classList.toggle("clamped");
-        btn.textContent = isClamped ? "Selengkapnya" : "Ringkas";
+        btn.textContent = isClamped ? "Selengkapnya" : "Tutup";
     });
 })();

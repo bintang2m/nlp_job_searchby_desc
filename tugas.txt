@@ -1,0 +1,5 @@
+1. Membuat aplikasi (bebas) yang berkaitan dengan NLP. Petimbangkan dengan sumber daya (perangkat keras) yang ada
+2.	Bahasa pemrograman bebas, dataset boleh menggunakan public. Minimal proses komputasi lancar, nilai plus apabila ada interfacenya.
+3.	Wajib punya:
+a.	Flowchart
+b.	Simulasi perhitungan (excel)

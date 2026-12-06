@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+
+# File tidak terpakai / versi lama
+data/indonesia_it_jobs_2023_2026.csv
+Penjelasan_Lengkap_Sistem_NLP.pdf

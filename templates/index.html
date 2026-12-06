@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cari Lowongan Kerja Indonesia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <main class="container">
+        <header class="hero">
+            <div class="hero-badge">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+                <span>Cari Lowongan Kerja Indonesia</span>
+            </div>
+            <h1>Pekerjaan apa yang cocok untuk Anda?</h1>
+            <p class="subtitle">Ceritakan keahlian, pengalaman, atau posisi yang Anda minati dalam Bahasa Indonesia, lalu temukan lowongan yang paling relevan.</p>
+        </header>
+
+        <form id="search-form" class="search-bar">
+            <svg class="search-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="query-input" placeholder="Contoh: menguasai microsoft excel administrasi keuangan dan pembukuan..." autocomplete="off">
+            <button type="button" id="clear-btn" class="clear-btn hidden" aria-label="Hapus teks">&times;</button>
+            <button type="submit" id="search-btn" class="search-btn">Cari Lowongan</button>
+        </form>
+
+        <div class="examples">
+            <span class="examples-label">Coba contoh:</span>
+            <button type="button" class="example-btn" data-query="menguasai administrasi perkantoran microsoft excel data entry dan laporan keuangan">Admin &amp; Excel</button>
+            <button type="button" class="example-btn" data-query="perawat lulusan keperawatan memiliki str aktif berpengalaman di rumah sakit">Perawat Klinik</button>
+            <button type="button" class="example-btn" data-query="kreatif membuat ide konten edit video tiktok instagram media sosial">Editor Video &amp; Konten</button>
+            <button type="button" class="example-btn" data-query="mengantar pengiriman barang logistik memiliki sim aktif jujur dan teliti">Supir &amp; Logistik</button>
+        </div>
+
+        <div id="results-header" class="results-header hidden">
+            <span id="status-msg"></span>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+            <div class="empty-icon-wrap" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+            </div>
+            <h2 id="empty-title">Mulai Cari Lowongan yang Cocok</h2>
+            <p id="empty-desc">Ketik keahlian atau pengalaman Anda di kolom pencarian, atau pilih salah satu contoh di atas.</p>
+        </div>
+
+        <div id="results" class="results-grid"></div>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

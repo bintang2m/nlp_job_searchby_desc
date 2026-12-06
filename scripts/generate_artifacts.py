@@ -16,12 +16,10 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from nlp_engine import compute_simulation_python
 
-
-def build_excel_simulation(output_path: Path) -> None:
+def build_excel_simulation(output_path: Path, compute_fn) -> None:
     """Buat workbook Excel simulasi perhitungan TF-IDF & Cosine Similarity berbasis rumus aktif."""
-    sim = compute_simulation_python()
+    sim = compute_fn()
     docs = sim["doc_details"]
     query = sim["query_detail"]
     vocab = sim["vocab"]
@@ -1126,14 +1124,11 @@ flowchart TD
 
 
 def main() -> None:
-    xlsx_out = ROOT_DIR / "simulasi_perhitungan_nlp.xlsx"
     png_out = ROOT_DIR / "docs" / "flowchart_sistem.png"
     svg_out = ROOT_DIR / "docs" / "flowchart_sistem.svg"
     md_out = ROOT_DIR / "docs" / "FLOWCHART.md"
 
-    build_excel_simulation(xlsx_out)
     build_flowchart_diagrams(png_out, svg_out, md_out)
-    print(f"Generated: {xlsx_out}")
     print(f"Generated: {png_out}")
     print(f"Generated: {svg_out}")
     print(f"Generated: {md_out}")

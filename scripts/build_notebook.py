@@ -30,12 +30,55 @@ def build_notebook() -> nbf.NotebookNode:
 
 Notebook ini mendokumentasikan seluruh alur pemodelan Natural Language Processing (NLP) secara transparan dan bertahap:
 
-1. **Eksplorasi Dataset Publik**: Memeriksa dataset lowongan kerja Glints Indonesia (`data/glints_jobs_indonesia.csv`) berisi 5.000 lowongan unik berbahasa Indonesia.
-2. **Text Preprocessing Bahasa Indonesia**: Case folding, tokenisasi alfabet, penghapusan stopword Bahasa Indonesia (`nltk`) + kata template lowongan, serta stemming Nazief-Adriani (`PySastrawi`) dengan cache kata agar proses muat ulang cepat.
-3. **Pembobotan TF-IDF & Matriks Sparse CSR**: Mengubah seluruh deskripsi pekerjaan menjadi vektor TF-IDF ternormalisasi $L_2$ dan membandingkan konsumsi memori *Sparse CSR* terhadap matriks *Dense Float64* (efisien untuk CPU standar tanpa GPU).
-4. **Verifikasi Perhitungan Manual (Sinkron Excel)**: Mencocokkan perhitungan TF-IDF & Cosine Similarity korpus mini (5 lowongan Indonesia + 1 query profil pencari kerja) terhadap hasil `simulasi_perhitungan_nlp.xlsx`.
+1. **Instalasi Modul**: Memastikan seluruh pustaka yang dibutuhkan (`numpy`, `pandas`, `matplotlib`, `scikit-learn`, `nltk`, `PySastrawi`, `joblib`, `flask`) dan korpus `stopwords` NLTK tersedia di kernel Python aktif.
+2. **Eksplorasi Dataset Publik**: Memeriksa dataset lowongan kerja Glints Indonesia (`data/glints_jobs_indonesia.csv`) berisi 5.000 lowongan unik berbahasa Indonesia.
+3. **Text Preprocessing Bahasa Indonesia**: Case folding, tokenisasi alfabet, penghapusan stopword Bahasa Indonesia (`nltk`) + kata template lowongan, serta stemming Nazief-Adriani (`PySastrawi`) dengan cache kata agar proses muat ulang cepat.
+4. **Pembobotan TF-IDF & Matriks Sparse CSR**: Mengubah seluruh deskripsi pekerjaan menjadi vektor TF-IDF ternormalisasi $L_2$ dan membandingkan konsumsi memori *Sparse CSR* terhadap matriks *Dense Float64* (efisien untuk CPU standar tanpa GPU).
 5. **Uji Coba Rekomendasi Lowongan Kerja**: Mensimulasikan input keahlian/pengalaman dari pengguna dalam Bahasa Indonesia.
 6. **Ekspor Model**: Menyimpan artefak `models/tfidf_recommender.joblib` agar dapat langsung dimuat oleh aplikasi web (`app.py`)."""
+        )
+    )
+
+    # Section 0: Install Dependencies
+    cells.append(
+        nbf.v4.new_markdown_cell(
+            "## 0. Instalasi Modul yang Dibutuhkan"
+        )
+    )
+
+    cells.append(
+        nbf.v4.new_code_cell(
+            """import importlib.util
+import subprocess
+import sys
+
+REQUIRED_PACKAGES = {
+    "numpy": "numpy",
+    "pandas": "pandas",
+    "matplotlib": "matplotlib",
+    "sklearn": "scikit-learn",
+    "nltk": "nltk",
+    "Sastrawi": "PySastrawi",
+    "joblib": "joblib",
+    "flask": "flask",
+}
+
+missing = [
+    pip_name
+    for mod_name, pip_name in REQUIRED_PACKAGES.items()
+    if importlib.util.find_spec(mod_name) is None
+]
+if missing:
+    print("Menginstal modul yang belum tersedia:", ", ".join(missing))
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *missing])
+
+import nltk
+try:
+    nltk.data.find("corpora/stopwords")
+except LookupError:
+    nltk.download("stopwords", quiet=True)
+
+print("Semua modul siap digunakan pada:", sys.executable)"""
         )
     )
 
@@ -116,46 +159,27 @@ Tahapan pembersihan teks yang diterapkan pada kolom `description`:
 
     cells.append(
         nbf.v4.new_code_cell(
-            """_FALLBACK_STOPWORDS = frozenset(
-    {
-        "ada", "adalah", "agar", "akan", "aku", "antara", "apa", "atau", "atas",
-        "bagai", "bagaimana", "bagi", "bahwa", "banyak", "baru", "beberapa",
-        "belum", "bersama", "bila", "bisa", "bukan", "dalam", "dan", "dapat",
-        "dari", "dengan", "di", "dia", "dua", "dulu", "hal", "hanya", "hari",
-        "harus", "hingga", "ia", "ini", "itu", "jadi", "jika", "juga", "kalau",
-        "kami", "kamu", "karena", "ke", "kembali", "kemudian", "kepada", "ketika",
-        "kita", "lagi", "lalu", "lebih", "maka", "masih", "mau", "membuat",
-        "menjadi", "mereka", "merupakan", "namun", "oleh", "orang", "pada",
-        "para", "pernah", "pula", "pun", "saat", "saja", "sama", "sampai",
-        "sangat", "satu", "saya", "sebagai", "sebuah", "secara", "sedang",
-        "sehingga", "sejak", "sekali", "selain", "selalu", "selama", "semua",
-        "seorang", "seperti", "serta", "setelah", "setiap", "sudah", "tahu",
-        "tak", "tanpa", "tapi", "telah", "tentang", "terjadi", "tersebut",
-        "tetapi", "tidak", "untuk", "waktu", "yang",
-    }
-)
-
-try:
+            """try:
     from nltk.corpus import stopwords
-    BASE_STOPWORDS = frozenset(stopwords.words("indonesian"))
+    BASE_STOPWORDS = set(stopwords.words("indonesian"))
 except Exception:
-    BASE_STOPWORDS = _FALLBACK_STOPWORDS
-
-CATALOG_STOPWORDS = BASE_STOPWORDS | frozenset(
-    {
-        "deskripsi",
-        "pekerjaan",
-        "kualifikasi",
-        "persyaratan",
-        "tanggung",
-        "jawab",
-        "lowongan",
-        "perusahaan",
-        "kandidat",
-        "posisi",
-        "benefit",
+    BASE_STOPWORDS = {
+        "ada", "adalah", "akan", "atau", "bagi", "banyak", "baru", "bisa",
+        "dalam", "dan", "dapat", "dari", "dengan", "di", "hanya", "harus",
+        "ini", "itu", "jika", "juga", "karena", "ke", "kepada", "kita",
+        "lebih", "maka", "masih", "menjadi", "namun", "oleh", "pada",
+        "para", "saat", "saja", "sama", "sampai", "sangat", "saya",
+        "sebagai", "sebuah", "secara", "sedang", "sehingga", "selain",
+        "semua", "seperti", "serta", "setelah", "setiap", "sudah",
+        "tanpa", "tapi", "telah", "tentang", "tersebut", "tetapi",
+        "tidak", "untuk", "yang",
     }
-)
+
+CATALOG_STOPWORDS = BASE_STOPWORDS | {
+    "deskripsi", "pekerjaan", "kualifikasi", "persyaratan",
+    "tanggung", "jawab", "lowongan", "perusahaan",
+    "kandidat", "posisi", "benefit",
+}
 
 TOKEN_RE = re.compile(r"[a-z]{2,}")
 STEMMER = StemmerFactory().create_stemmer()
@@ -167,9 +191,8 @@ if STEM_CACHE_PATH.exists():
 
 
 def stem_word(word: str) -> str:
-    cached = STEM_CACHE.get(word)
-    if cached is not None:
-        return cached
+    if word in STEM_CACHE:
+        return STEM_CACHE[word]
     stemmed = STEMMER.stem(word)
     STEM_CACHE[word] = stemmed
     return stemmed
@@ -186,7 +209,11 @@ def preprocess_detailed(text: str, use_catalog_stopwords: bool = True) -> dict:
             removed_stopwords.append(tok)
         else:
             filtered_tokens.append(tok)
-    stemmed_tokens = [s for tok in filtered_tokens if len(s := stem_word(tok)) >= 2]
+    stemmed_tokens = []
+    for tok in filtered_tokens:
+        kata_dasar = stem_word(tok)
+        if len(kata_dasar) >= 2:
+            stemmed_tokens.append(kata_dasar)
     return {
         "raw": text or "",
         "case_folded": case_folded,
@@ -293,80 +320,10 @@ display(bigrams_df)"""
         )
     )
 
-    # Section 4: Manual Verification matching Excel
+    # Section 4: Query Testing
     cells.append(
         nbf.v4.new_markdown_cell(
-            """## 4. Verifikasi Perhitungan Manual (Sinkron dengan Simulasi Excel)
-
-Bagian ini memverifikasi bahwa perhitungan manual TF, DF, IDF, bobot mentah $W$, normalisasi $L_2$, dan skor Cosine Similarity pada korpus mini (5 lowongan kerja Indonesia + 1 query profil pencari kerja) identik persis dengan rumus aktif pada `simulasi_perhitungan_nlp.xlsx`."""
-        )
-    )
-
-    cells.append(
-        nbf.v4.new_code_cell(
-            """SIMULATION_CORPUS = [
-    {"kode": "D1", "judul": "Admin Keuangan", "kategori": "Administrative Staff", "teks": "Mengelola laporan keuangan pembukuan mutasi rekening bank dan menguasai Microsoft Excel."},
-    {"kode": "D2", "judul": "Admin Gudang", "kategori": "Logistics", "teks": "Mencatat keluar masuk stok barang gudang serta membuat laporan inventaris dengan Excel."},
-    {"kode": "D3", "judul": "Perawat Klinik", "kategori": "Healthcare", "teks": "Melayani pemeriksaan pasien rumah sakit memiliki surat tanda registrasi perawat aktif."},
-    {"kode": "D4", "judul": "Supir Pengiriman", "kategori": "Transportation", "teks": "Mengantar barang logistik ke pelanggan tepat waktu memiliki surat izin mengemudi aktif."},
-    {"kode": "D5", "judul": "Editor Video Konten", "kategori": "Marketing", "teks": "Membuat konsep ide kreatif dan mengedit video konten media sosial perusahaan."},
-]
-SIMULATION_QUERY = {
-    "kode": "Q",
-    "judul": "Profil Pencari Kerja",
-    "teks": "menguasai pembukuan laporan keuangan stok barang dan excel",
-}
-
-sim_docs = [{**d, **preprocess_detailed(d["teks"], use_catalog_stopwords=False)} for d in SIMULATION_CORPUS]
-sim_query = {**SIMULATION_QUERY, **preprocess_detailed(SIMULATION_QUERY["teks"], use_catalog_stopwords=False)}
-
-vocab_mini = sorted({tok for d in sim_docs for tok in d["stemmed_tokens"]})
-mini_vec = TfidfVectorizer(
-    vocabulary=vocab_mini,
-    smooth_idf=True,
-    norm="l2",
-    sublinear_tf=False,
-    token_pattern=r"(?u)\\b[a-z]{2,}\\b",
-)
-doc_norm_mat = mini_vec.fit_transform([d["final_text"] for d in sim_docs]).toarray()
-q_norm_vec = mini_vec.transform([sim_query["final_text"]]).toarray()[0]
-
-all_toks = [d["stemmed_tokens"] for d in sim_docs] + [sim_query["stemmed_tokens"]]
-tf_mat = np.array([[toks.count(t) for toks in all_toks] for t in vocab_mini], dtype=float)
-idf_arr = mini_vec.idf_
-raw_w = tf_mat * idf_arr[:, None]
-norms = np.sqrt((raw_w ** 2).sum(axis=0))
-norm_manual = np.where(norms > 0, raw_w / norms, 0.0)
-
-sklearn_combined = np.vstack([doc_norm_mat, q_norm_vec]).T
-assert np.allclose(norm_manual, sklearn_combined, atol=1e-12), "Selisih perhitungan manual vs scikit-learn!"
-print("Verifikasi matriks L2 manual vs scikit-learn: IDENTIK (atol=1e-12)")
-
-cos_scores = cosine_similarity(q_norm_vec.reshape(1, -1), doc_norm_mat)[0]
-ranks = pd.Series(cos_scores).rank(ascending=False, method="min").astype(int)
-
-sim_summary = pd.DataFrame(
-    [
-        {
-            "Kode": d["kode"],
-            "Posisi": d["judul"],
-            "Kategori": d["kategori"],
-            "Cosine Similarity": round(float(cos_scores[i]), 4),
-            "Persentase (%)": round(float(cos_scores[i]) * 100.0, 2),
-            "Peringkat": int(ranks.iloc[i]),
-        }
-        for i, d in enumerate(sim_docs)
-    ]
-).sort_values("Peringkat")
-
-display(sim_summary.reset_index(drop=True))"""
-        )
-    )
-
-    # Section 5: Query Testing
-    cells.append(
-        nbf.v4.new_markdown_cell(
-            "## 5. Uji Coba Pencarian Lowongan Kerja (Cosine Similarity)"
+            "## 4. Uji Coba Pencarian Lowongan Kerja (Cosine Similarity)"
         )
     )
 
@@ -379,23 +336,28 @@ display(sim_summary.reset_index(drop=True))"""
         return pd.DataFrame()
 
     sims = cosine_similarity(q_vec, tfidf_matrix).flatten()
-    valid_idx = np.where(sims > 0.0)[0]
-    top_idx = valid_idx[np.argsort(sims[valid_idx])[::-1][:top_k]]
+    ranked_idx = np.argsort(sims)[::-1]
 
     rows = []
-    for rank, idx in enumerate(top_idx, start=1):
-        prod = q_vec.multiply(tfidf_matrix[int(idx)])
-        top_pos = np.argsort(prod.data)[::-1][:4]
-        matched = ", ".join(feature_names[prod.indices[p]] for p in top_pos)
+    for idx in ranked_idx[:top_k]:
+        score = float(sims[idx])
+        if score <= 0.0:
+            break
+        kontribusi = q_vec.multiply(tfidf_matrix[int(idx)]).toarray().flatten()
+        kata_cocok = []
+        for pos in np.argsort(kontribusi)[::-1][:4]:
+            if kontribusi[pos] > 0:
+                kata_cocok.append(feature_names[pos])
+        matched = ", ".join(kata_cocok)
         rows.append(
             {
-                "Peringkat": rank,
+                "Peringkat": len(rows) + 1,
                 "Posisi": df.iloc[idx]["job_title"],
                 "Perusahaan": df.iloc[idx]["company_name"],
                 "Lokasi": df.iloc[idx]["location"],
                 "Kategori": df.iloc[idx]["category"],
-                "Skor Cosine": round(float(sims[idx]), 4),
-                "Kecocokan (%)": round(float(sims[idx]) * 100.0, 2),
+                "Skor Cosine": round(score, 4),
+                "Kecocokan (%)": round(score * 100.0, 2),
                 "Kata Kunci Cocok": matched,
             }
         )
@@ -414,10 +376,10 @@ for q in test_queries:
         )
     )
 
-    # Section 6: Save Model Artifact
+    # Section 5: Save Model Artifact
     cells.append(
         nbf.v4.new_markdown_cell(
-            "## 6. Simpan Model untuk Aplikasi Web (`models/tfidf_recommender.joblib`)"
+            "## 5. Simpan Model untuk Aplikasi Web (`models/tfidf_recommender.joblib`)"
         )
     )
 
@@ -440,7 +402,7 @@ cols_save = [
 ]
 
 bundle = {
-    "catalog_df": df[cols_save].copy(),
+    "catalog_records": df[cols_save].astype(str).to_dict(orient="records"),
     "vectorizer": vectorizer,
     "tfidf_matrix": tfidf_matrix,
     "stats": stats,

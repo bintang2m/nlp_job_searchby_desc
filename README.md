@@ -20,9 +20,9 @@ Aplikasi Natural Language Processing (NLP) berbahasa Indonesia untuk mencocokkan
 
 ## Struktur Proyek
 
-- `pemodelan_tfidf.ipynb` — Notebook pemodelan lengkap (EDA dataset lowongan kerja Glints Indonesia, preprocessing Bahasa Indonesia, pembobotan TF-IDF & analisis efisiensi Sparse CSR, verifikasi manual sinkron Excel, uji query pencari kerja, serta ekspor artefak model `models/tfidf_recommender.joblib`).
+- `pemodelan_tfidf.ipynb` — Notebook pemodelan lengkap (EDA dataset lowongan kerja Glints Indonesia, preprocessing Bahasa Indonesia, pembobotan TF-IDF & analisis efisiensi Sparse CSR, uji query pencari kerja, serta ekspor artefak model `models/tfidf_recommender.joblib`).
 - `app.py` — Server web Flask minimalis (`templates/index.html`, `static/style.css`, `static/app.js`) tempat pengguna mengetik keahlian atau posisi yang dicari dalam Bahasa Indonesia dan menerima rekomendasi lowongan teratas.
-- `nlp_engine.py` — Modul preprocessing Bahasa Indonesia (case folding, tokenisasi, stopword removal `nltk`, stemming `PySastrawi` dengan cache), pemuatan/pembuatan matriks sparse TF-IDF dari `description`, pencocokan Cosine Similarity, dan verifikasi simulasi mini.
+- `nlp_engine.py` — Modul preprocessing Bahasa Indonesia (case folding, tokenisasi, stopword removal `nltk`, stemming `PySastrawi` dengan cache), pemuatan/pembuatan matriks sparse TF-IDF dari `description`, dan pencocokan Cosine Similarity.
 - `scripts/build_notebook.py` — Pembangun & pengeksekusi otomatis `pemodelan_tfidf.ipynb` serta `models/tfidf_recommender.joblib`.
 - `scripts/generate_artifacts.py` — Generator otomatis untuk `simulasi_perhitungan_nlp.xlsx`, `docs/flowchart_sistem.png`, `docs/flowchart_sistem.svg`, dan `docs/FLOWCHART.md`.
 - `scripts/generate_pdf_guide.py` & `Penjelasan_Detail_Kode_NLP.pdf` — Dokumentasi teknis lengkap (arsitektur, rumus matematis, bedah kode per file, penjelasan Excel, dan tanya-jawab presentasi) dalam format PDF.

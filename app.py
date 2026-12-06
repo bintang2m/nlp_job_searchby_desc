@@ -8,14 +8,14 @@ from flask import Flask, jsonify, render_template, request
 from nlp_engine import IndonesianJobRecommender
 
 ROOT_DIR = Path(__file__).resolve().parent
-DATA_PATH = ROOT_DIR / "data" / "glints_jobs_indonesia.csv"
+MODEL_PATH = ROOT_DIR / "models" / "tfidf_recommender.joblib"
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 
 
 @lru_cache(maxsize=1)
 def get_engine() -> IndonesianJobRecommender:
-    return IndonesianJobRecommender(DATA_PATH)
+    return IndonesianJobRecommender(MODEL_PATH)
 
 
 @app.route("/")
